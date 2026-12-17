@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Route, Routes } from 'react-router-dom';
 import type { Product, ProductsResponse } from './types';
-import SearchForm from './components/SearchForm';
-import RequestState from './components/RequestState';
-import ProductList from './components/ProductList';
+import Navigation from './components/Navigation';
+import CatalogPage from './pages/CatalogPage';
+import FavoritesPage from './pages/FavoritesPage';
+import ProductPage from './pages/ProductPage';
+import NotFoundPage from './pages/NotFoundPage';
 
 const API_URL = 'https://dummyjson.com/products?limit=30';
 
@@ -10,8 +13,7 @@ function App() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [query, setQuery] = useState('');
-  const [hasSearched, setHasSearched] = useState(false);
+  const [favorites, setFavorites] = useState<number[]>([]);
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -31,28 +33,45 @@ function App() {
     loadProducts();
   }, []);
 
-  const handleSearch = (value: string) => {
-    setQuery(value);
-    setHasSearched(true);
+  const toggleFavorite = (id: number) => {
+    setFavorites((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
-
-  const normalizedQuery = query.toLowerCase();
-  const filteredProducts = normalizedQuery
-    ? products.filter((p) => p.title.toLowerCase().includes(normalizedQuery))
-    : products;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      <Navigation favoritesCount={favorites.length} />
       <main className="mx-auto w-full max-w-6xl px-4 py-6">
-        <h1 className="mb-4 text-2xl font-bold">Каталог товаров</h1>
-        <SearchForm onSearch={handleSearch} />
-        {loading || error ? (
-          <RequestState loading={loading} error={error} />
-        ) : hasSearched && filteredProducts.length === 0 ? (
-          <p className="rounded-md bg-slate-100 p-4 text-slate-700">Ничего не найдено</p>
-        ) : (
-          <ProductList products={filteredProducts} />
-        )}
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <CatalogPage
+                products={products}
+                loading={loading}
+                error={error}
+                favorites={favorites}
+                onToggleFavorite={toggleFavorite}
+              />
+            }
+          />
+          <Route
+            path="/favorites"
+            element={
+              <FavoritesPage
+                products={products}
+                loading={loading}
+                error={error}
+                favorites={favorites}
+                onToggleFavorite={toggleFavorite}
+              />
+            }
+          />
+          <Route
+            path="/products/:id"
+            element={<ProductPage products={products} loading={loading} error={error} />}
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
     </div>
   );
